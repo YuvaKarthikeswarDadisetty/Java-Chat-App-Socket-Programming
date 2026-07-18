@@ -9,56 +9,67 @@ import common.Message;
  *
  * MessageService.java
  *
- * Central service responsible for delivering
- * messages between connected clients.
+ * Phase 8.3
  *
- * Phase 7 Features
+ * Responsibilities
  * ----------------
- * ✓ Broadcast messages
- * ✓ Private messages
- * ✓ System messages
+ * ✓ Room-based public messaging
+ * ✓ Private messaging
+ * ✓ System messaging
  * ✓ Chat history
- * ✓ Logging integration
+ * ✓ Logging
  * -------------------------------------------------------
  */
 public final class MessageService {
 
     /**
-     * Broadcasts a public message.
-     *
-     * @param sender Client sending the message
-     * @param text   Message content
+     * Broadcasts a public message only to members
+     * of the sender's current room.
      */
-    public static void broadcast(ClientHandler sender, String text) {
+    public static void broadcast(
+            ClientHandler sender,
+            String text) {
+
+        ChatRoom room = sender.getCurrentRoom();
+
+        if (room == null) {
+
+            sender.sendMessage(
+                    "[SERVER] You are not inside a chat room.");
+
+            return;
+
+        }
 
         Message message =
                 Message.publicMessage(
                         sender.getUsername(),
                         text);
 
-        String formattedMessage = message.toDisplayString();
+        String formattedMessage =
+                "[" + room.getName() + "] "
+                        + message.toDisplayString();
 
-        // Store message in history
+        // Store in history
         ChatHistory.addMessage(formattedMessage);
 
-        // Broadcast to all connected clients except sender
-        ChatServer.broadcast(
-                formattedMessage,
-                sender);
+        // Send only to members of this room
+        for (ClientHandler member
+                : room.getMembers()) {
 
-        // Log the message
+            member.sendMessage(formattedMessage);
+
+        }
+
         ChatLogger.chat(
                 sender.getUsername(),
-                text);
+                "[" + room.getName() + "] "
+                        + text);
 
     }
 
     /**
      * Sends a private message.
-     *
-     * @param sender   Sender
-     * @param receiver Receiver username
-     * @param text     Message content
      */
     public static void privateMessage(
             ClientHandler sender,
@@ -71,9 +82,9 @@ public final class MessageService {
         if (target == null) {
 
             sender.sendMessage(
-                    "[SERVER] User '" +
-                            receiver +
-                            "' is not online.");
+                    "[SERVER] User '"
+                            + receiver
+                            + "' is not online.");
 
             return;
 
@@ -89,24 +100,22 @@ public final class MessageService {
                 message.toDisplayString());
 
         sender.sendMessage(
-                "[Private -> " +
-                        receiver +
-                        "] " +
-                        text);
+                "[Private -> "
+                        + receiver
+                        + "] "
+                        + text);
 
         ChatLogger.chat(
                 sender.getUsername(),
-                "[PRIVATE -> " +
-                        receiver +
-                        "] " +
-                        text);
+                "[PRIVATE -> "
+                        + receiver
+                        + "] "
+                        + text);
 
     }
 
     /**
-     * Broadcasts a server notification.
-     *
-     * @param text Notification text
+     * Broadcasts a system message to all users.
      */
     public static void system(String text) {
 
@@ -117,6 +126,34 @@ public final class MessageService {
                 message.toDisplayString());
 
         ChatLogger.info(text);
+
+    }
+
+    /**
+     * Broadcasts a system message to a room.
+     */
+    public static void roomSystem(
+            ChatRoom room,
+            String text) {
+
+        if (room == null) {
+            return;
+        }
+
+        Message message =
+                Message.systemMessage(text);
+
+        for (ClientHandler member
+                : room.getMembers()) {
+
+            member.sendMessage(
+                    message.toDisplayString());
+
+        }
+
+        ChatLogger.info(
+                "[" + room.getName() + "] "
+                        + text);
 
     }
 

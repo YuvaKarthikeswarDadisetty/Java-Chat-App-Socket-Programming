@@ -13,12 +13,13 @@ import common.ChatLogger;
  *
  * ConnectionManager.java
  *
- * Handles cleanup when a client disconnects.
+ * Phase 8.6
  *
  * Responsibilities
  * ----------------
+ * ✓ Leave current chat room
  * ✓ Remove client from server
- * ✓ Broadcast leave message
+ * ✓ Broadcast disconnect
  * ✓ Close streams
  * ✓ Close socket
  * ✓ Log disconnect
@@ -29,32 +30,55 @@ public final class ConnectionManager {
     /**
      * Disconnects a client safely.
      *
-     * @param client ClientHandler instance
+     * @param client ClientHandler
      */
     public static void disconnect(ClientHandler client) {
 
+        if (client == null) {
+            return;
+        }
+
         String username = client.getUsername();
 
+        /*
+         * Remove from current room.
+         */
+        ChatRoom room = client.getCurrentRoom();
+
+        if (room != null) {
+
+            ChatRoomManager.leaveCurrentRoom(client);
+
+        }
+
+        /*
+         * Remove from server.
+         */
         if (username != null && !username.isBlank()) {
 
             ChatServer.removeClient(username);
 
-            MessageService.system(username + " left the chat.");
+            MessageService.system(
+                    username + " left the chat.");
 
-            ChatLogger.info(username + " disconnected.");
+            ChatLogger.info(
+                    username + " disconnected.");
 
         }
 
         closeQuietly(client.getReader());
+
         closeQuietly(client.getWriter());
+
         closeQuietly(client.getSocket());
 
     }
 
     /**
-     * Closes BufferedReader safely.
+     * Close BufferedReader safely.
      */
-    private static void closeQuietly(BufferedReader reader) {
+    private static void closeQuietly(
+            BufferedReader reader) {
 
         if (reader != null) {
 
@@ -70,9 +94,10 @@ public final class ConnectionManager {
     }
 
     /**
-     * Closes PrintWriter safely.
+     * Close PrintWriter safely.
      */
-    private static void closeQuietly(PrintWriter writer) {
+    private static void closeQuietly(
+            PrintWriter writer) {
 
         if (writer != null) {
 
@@ -83,9 +108,10 @@ public final class ConnectionManager {
     }
 
     /**
-     * Closes Socket safely.
+     * Close Socket safely.
      */
-    private static void closeQuietly(Socket socket) {
+    private static void closeQuietly(
+            Socket socket) {
 
         if (socket != null) {
 

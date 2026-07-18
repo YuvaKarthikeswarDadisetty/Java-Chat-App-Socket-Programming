@@ -6,24 +6,31 @@ package server;
  *
  * CommandProcessor.java
  *
- * Phase 6 Features
- * ----------------
- * ✓ Command parsing only
- * ✓ Delegates message delivery to MessageService
- * ✓ Supports public chat
- * ✓ Supports private messaging
- * ✓ Supports online user listing
+ * Phase 8.4
+ *
+ * Features
+ * --------
+ * ✓ Public Chat
+ * ✓ Private Messages
+ * ✓ Online Users
+ * ✓ Chat Rooms
+ * ✓ Create Room
+ * ✓ Join Room
+ * ✓ Leave Room
+ * ✓ List Rooms
  * -------------------------------------------------------
  */
 public final class CommandProcessor {
 
     /**
-     * Processes a client command or message.
+     * Processes client commands.
      *
-     * @param sender Client sending the command
-     * @param input  Raw user input
+     * @param sender Client sending command
+     * @param input User input
      */
-    public static void process(ClientHandler sender, String input) {
+    public static void process(
+            ClientHandler sender,
+            String input) {
 
         if (input == null) {
             return;
@@ -36,25 +43,127 @@ public final class CommandProcessor {
         }
 
         /*
-         * -------------------------------------
+         * ------------------------------------
          * /users
-         * -------------------------------------
+         * ------------------------------------
          */
         if (input.equalsIgnoreCase("/users")) {
 
-            sender.sendMessage(ChatServer.getActiveUsers());
+            sender.sendMessage(
+                    ChatServer.getActiveUsers());
 
             return;
         }
 
         /*
-         * -------------------------------------
-         * /msg <username> <message>
-         * -------------------------------------
+         * ------------------------------------
+         * /rooms
+         * ------------------------------------
+         */
+        if (input.equalsIgnoreCase("/rooms")) {
+
+            sender.sendMessage(
+                    ChatRoomManager.getRoomList());
+
+            return;
+        }
+
+        /*
+         * ------------------------------------
+         * /create <room>
+         * ------------------------------------
+         */
+        if (input.startsWith("/create ")) {
+
+            String roomName =
+                    input.substring(8).trim();
+
+            if (roomName.isEmpty()) {
+
+                sender.sendMessage(
+                        "[SERVER] Usage: /create <room>");
+
+                return;
+            }
+
+            if (ChatRoomManager.createRoom(roomName)) {
+
+                sender.sendMessage(
+                        "[SERVER] Room created successfully.");
+
+            } else {
+
+                sender.sendMessage(
+                        "[SERVER] Room already exists.");
+
+            }
+
+            return;
+        }
+
+        /*
+         * ------------------------------------
+         * /join <room>
+         * ------------------------------------
+         */
+        if (input.startsWith("/join ")) {
+
+            String roomName =
+                    input.substring(6).trim();
+
+            if (roomName.isEmpty()) {
+
+                sender.sendMessage(
+                        "[SERVER] Usage: /join <room>");
+
+                return;
+            }
+
+            if (!ChatRoomManager.roomExists(roomName)) {
+
+                sender.sendMessage(
+                        "[SERVER] Room not found.");
+
+                return;
+            }
+
+            ChatRoomManager.joinRoom(
+                    sender,
+                    roomName);
+
+            sender.sendMessage(
+                    "[SERVER] Joined room: "
+                            + roomName);
+
+            return;
+        }
+
+        /*
+         * ------------------------------------
+         * /leave
+         * ------------------------------------
+         */
+        if (input.equalsIgnoreCase("/leave")) {
+
+            ChatRoomManager.joinRoom(
+                    sender,
+                    ChatRoomManager.DEFAULT_ROOM);
+
+            sender.sendMessage(
+                    "[SERVER] Returned to Lobby.");
+
+            return;
+        }
+
+        /*
+         * ------------------------------------
+         * /msg <user> <message>
+         * ------------------------------------
          */
         if (input.startsWith("/msg ")) {
 
-            String[] parts = input.split("\\s+", 3);
+            String[] parts =
+                    input.split("\\s+", 3);
 
             if (parts.length < 3) {
 
@@ -62,25 +171,20 @@ public final class CommandProcessor {
                         "[SERVER] Usage: /msg <username> <message>");
 
                 return;
-
             }
-
-            String receiver = parts[1];
-            String message = parts[2];
 
             MessageService.privateMessage(
                     sender,
-                    receiver,
-                    message);
+                    parts[1],
+                    parts[2]);
 
             return;
-
         }
 
         /*
-         * -------------------------------------
+         * ------------------------------------
          * Public Chat
-         * -------------------------------------
+         * ------------------------------------
          */
         MessageService.broadcast(
                 sender,
@@ -89,12 +193,13 @@ public final class CommandProcessor {
     }
 
     /**
-     * Returns true if the input is a command.
+     * Returns true if input is command.
      */
-    public static boolean isCommand(String input) {
+    public static boolean isCommand(
+            String input) {
 
         return input != null
-                && input.trim().startsWith("/");
+                && input.startsWith("/");
 
     }
 
