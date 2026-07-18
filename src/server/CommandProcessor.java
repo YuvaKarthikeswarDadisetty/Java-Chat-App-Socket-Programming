@@ -6,86 +6,95 @@ package server;
  *
  * CommandProcessor.java
  *
- * Phase 5 Features
+ * Phase 6 Features
  * ----------------
- * ✓ Parses chat commands
- * ✓ Handles /users
- * ✓ Handles /msg
- * ✓ Falls back to public broadcast
+ * ✓ Command parsing only
+ * ✓ Delegates message delivery to MessageService
+ * ✓ Supports public chat
+ * ✓ Supports private messaging
+ * ✓ Supports online user listing
  * -------------------------------------------------------
  */
-public class CommandProcessor {
+public final class CommandProcessor {
 
     /**
-     * Process a client message.
+     * Processes a client command or message.
      *
-     * @param sender  Client who sent the message
-     * @param message Raw message
+     * @param sender Client sending the command
+     * @param input  Raw user input
      */
-    public static void process(ClientHandler sender, String message) {
+    public static void process(ClientHandler sender, String input) {
 
-        if (message == null || message.trim().isEmpty()) {
+        if (input == null) {
             return;
         }
 
-        message = message.trim();
+        input = input.trim();
 
-        if (message.startsWith("/users")) {
+        if (input.isEmpty()) {
+            return;
+        }
+
+        /*
+         * -------------------------------------
+         * /users
+         * -------------------------------------
+         */
+        if (input.equalsIgnoreCase("/users")) {
+
             sender.sendMessage(ChatServer.getActiveUsers());
-            return;
-        }
-
-        if (message.startsWith("/msg ")) {
-
-            String[] parts = message.split("\\s+", 3);
-
-            if (parts.length < 3) {
-                sender.sendMessage(
-                        "Usage: /msg <username> <message>");
-                return;
-            }
-
-            String targetUsername = parts[1];
-            String privateMessage = parts[2];
-
-            ClientHandler target =
-                    ChatServer.getClient(targetUsername);
-
-            if (target == null) {
-
-                sender.sendMessage(
-                        "[SERVER] User '" +
-                        targetUsername +
-                        "' not found.");
-
-                return;
-            }
-
-            target.sendMessage(
-                    "[Private] " +
-                    sender.getUsername() +
-                    ": " +
-                    privateMessage);
-
-            sender.sendMessage(
-                    "[Private -> " +
-                    targetUsername +
-                    "] " +
-                    privateMessage);
 
             return;
         }
 
         /*
-         * Default behaviour:
-         * Public chat message.
+         * -------------------------------------
+         * /msg <username> <message>
+         * -------------------------------------
          */
-        ChatServer.broadcast(
-                "[" +
-                sender.getUsername() +
-                "] " +
-                message,
-                sender);
+        if (input.startsWith("/msg ")) {
+
+            String[] parts = input.split("\\s+", 3);
+
+            if (parts.length < 3) {
+
+                sender.sendMessage(
+                        "[SERVER] Usage: /msg <username> <message>");
+
+                return;
+
+            }
+
+            String receiver = parts[1];
+            String message = parts[2];
+
+            MessageService.privateMessage(
+                    sender,
+                    receiver,
+                    message);
+
+            return;
+
+        }
+
+        /*
+         * -------------------------------------
+         * Public Chat
+         * -------------------------------------
+         */
+        MessageService.broadcast(
+                sender,
+                input);
+
+    }
+
+    /**
+     * Returns true if the input is a command.
+     */
+    public static boolean isCommand(String input) {
+
+        return input != null
+                && input.trim().startsWith("/");
 
     }
 
