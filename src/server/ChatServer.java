@@ -3,7 +3,7 @@ package server;
 import java.io.IOException;
 import java.net.ServerSocket;
 import java.net.Socket;
-import java.util.Set;
+import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
@@ -12,14 +12,13 @@ import java.util.concurrent.ConcurrentHashMap;
  *
  * ChatServer.java
  *
- * Phase 4 Features
+ * Phase 5 Features
  * ----------------
- * ✓ Multi-client server
- * ✓ Thread-safe client collection
- * ✓ Broadcast support
- * ✓ Client registration
- * ✓ Client removal
- * ✓ Join/Leave notifications
+ * ✓ Thread-safe username registry
+ * ✓ Unique username validation support
+ * ✓ Client lookup by username
+ * ✓ Broadcast messaging
+ * ✓ Active user listing
  * -------------------------------------------------------
  */
 public class ChatServer {
@@ -27,14 +26,11 @@ public class ChatServer {
     private static final int PORT = 5000;
 
     /**
-     * Thread-safe collection of all connected clients.
+     * username -> ClientHandler
      */
-    private static final Set<ClientHandler> clients =
-            ConcurrentHashMap.newKeySet();
+    private static final Map<String, ClientHandler> clients =
+            new ConcurrentHashMap<>();
 
-    /**
-     * Starts the server.
-     */
     public void startServer() {
 
         System.out.println("==================================================");
@@ -51,15 +47,13 @@ public class ChatServer {
                 Socket socket = serverSocket.accept();
 
                 System.out.println();
-                System.out.println("New client connected:");
-                System.out.println(socket.getInetAddress() + ":" + socket.getPort());
+                System.out.println("Client Connected : "
+                        + socket.getInetAddress()
+                        + ":" + socket.getPort());
 
-                ClientHandler clientHandler = new ClientHandler(socket);
-
-                addClient(clientHandler);
-
-                Thread thread = new Thread(clientHandler);
+                Thread thread = new Thread(new ClientHandler(socket));
                 thread.start();
+
             }
 
         } catch (IOException exception) {
@@ -71,35 +65,57 @@ public class ChatServer {
     }
 
     /**
-     * Registers a connected client.
+     * Registers a username.
+     *
+     * @return true if username was registered.
      */
-    public static void addClient(ClientHandler clientHandler) {
+    public static boolean registerClient(
+            String username,
+            ClientHandler handler) {
 
-        clients.add(clientHandler);
-
-        System.out.println("Active Clients : " + clients.size());
+        return clients.putIfAbsent(username, handler) == null;
 
     }
 
     /**
      * Removes a disconnected client.
      */
-    public static void removeClient(ClientHandler clientHandler) {
+    public static void removeClient(String username) {
 
-        clients.remove(clientHandler);
+        if (username != null) {
 
-        System.out.println("Active Clients : " + clients.size());
+            clients.remove(username);
+
+            System.out.println("Active Clients : " + clients.size());
+
+        }
 
     }
 
     /**
-     * Broadcasts a message to every connected client.
-     *
-     * @param message Message to send
+     * Returns true if username already exists.
+     */
+    public static boolean usernameExists(String username) {
+
+        return clients.containsKey(username);
+
+    }
+
+    /**
+     * Returns a client by username.
+     */
+    public static ClientHandler getClient(String username) {
+
+        return clients.get(username);
+
+    }
+
+    /**
+     * Broadcasts to everyone.
      */
     public static void broadcast(String message) {
 
-        for (ClientHandler client : clients) {
+        for (ClientHandler client : clients.values()) {
 
             client.sendMessage(message);
 
@@ -108,14 +124,13 @@ public class ChatServer {
     }
 
     /**
-     * Broadcasts a message to every client except the sender.
-     *
-     * @param message Message to send
-     * @param sender  Client who sent the message
+     * Broadcasts to everyone except sender.
      */
-    public static void broadcast(String message, ClientHandler sender) {
+    public static void broadcast(
+            String message,
+            ClientHandler sender) {
 
-        for (ClientHandler client : clients) {
+        for (ClientHandler client : clients.values()) {
 
             if (client != sender) {
 
@@ -128,13 +143,44 @@ public class ChatServer {
     }
 
     /**
-     * Main Method
+     * Returns all usernames.
      */
+    public static String getActiveUsers() {
+
+        if (clients.isEmpty()) {
+
+            return "No users are currently online.";
+
+        }
+
+        StringBuilder builder = new StringBuilder();
+
+        builder.append("Online Users:\n");
+
+        for (String username : clients.keySet()) {
+
+            builder.append("• ")
+                    .append(username)
+                    .append("\n");
+
+        }
+
+        return builder.toString();
+
+    }
+
+    /**
+     * Returns active user count.
+     */
+    public static int getClientCount() {
+
+        return clients.size();
+
+    }
+
     public static void main(String[] args) {
 
-        ChatServer server = new ChatServer();
-
-        server.startServer();
+        new ChatServer().startServer();
 
     }
 

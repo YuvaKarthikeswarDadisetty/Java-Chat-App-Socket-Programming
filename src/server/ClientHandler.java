@@ -12,13 +12,12 @@ import java.net.Socket;
  *
  * ClientHandler.java
  *
- * Phase 4 Features
+ * Phase 5 Features
  * ----------------
- * ✓ Username registration
- * ✓ Broadcast join notification
- * ✓ Broadcast chat messages
- * ✓ Broadcast leave notification
- * ✓ Send messages to client
+ * ✓ Unique username validation
+ * ✓ Client registration
+ * ✓ Command delegation
+ * ✓ Broadcast join/leave messages
  * ✓ Graceful disconnect
  * -------------------------------------------------------
  */
@@ -29,7 +28,8 @@ public class ClientHandler implements Runnable {
     private BufferedReader reader;
     private PrintWriter writer;
 
-    private String username = "Guest";
+    private String username;
+    private boolean registered = false;
 
     public ClientHandler(Socket socket) {
         this.socket = socket;
@@ -42,17 +42,20 @@ public class ClientHandler implements Runnable {
 
             initializeStreams();
 
-            registerUser();
+            if (!registerUser()) {
+                return;
+            }
 
             ChatServer.broadcast(
-                    "[SERVER] " + username + " has joined the chat.",
+                    "[SERVER] " + username + " joined the chat.",
                     this);
 
             listenForMessages();
 
         } catch (IOException exception) {
 
-            System.out.println("Connection Error : " + exception.getMessage());
+            System.out.println("Connection Error : "
+                    + exception.getMessage());
 
         } finally {
 
@@ -63,7 +66,7 @@ public class ClientHandler implements Runnable {
     }
 
     /**
-     * Initializes client input and output streams.
+     * Initialize socket streams.
      */
     private void initializeStreams() throws IOException {
 
@@ -77,39 +80,64 @@ public class ClientHandler implements Runnable {
     }
 
     /**
-     * Reads the username from the client.
+     * Register a unique username.
      */
-    private void registerUser() throws IOException {
+    private boolean registerUser() throws IOException {
 
-        writer.println("======================================");
-        writer.println(" Connected to Java Chat Server");
-        writer.println("======================================");
-        writer.println("Enter your username:");
+        writer.println("====================================");
+        writer.println(" Welcome to Java Chat Server");
+        writer.println("====================================");
 
-        String input = reader.readLine();
+        while (true) {
 
-        if (input != null && !input.trim().isEmpty()) {
+            writer.println("Enter username:");
 
-            username = input.trim();
+            String input = reader.readLine();
 
+            if (input == null) {
+                return false;
+            }
+
+            input = input.trim();
+
+            if (input.isEmpty()) {
+
+                writer.println(
+                        "[SERVER] Username cannot be empty.");
+
+                continue;
+
+            }
+
+            if (ChatServer.registerClient(input, this)) {
+
+                username = input;
+                registered = true;
+
+                writer.println();
+                writer.println("Welcome " + username + "!");
+                writer.println("Type /users");
+                writer.println("Type /msg <user> <message>");
+                writer.println("Type exit to disconnect.");
+                writer.println();
+
+                System.out.println(
+                        username + " connected.");
+
+                return true;
+
+            }
+
+            writer.println(
+                    "[SERVER] Username already exists.");
+            writer.println(
+                    "Please choose another username.");
         }
-
-        writer.println();
-        writer.println("Welcome " + username + "!");
-        writer.println("Type 'exit' to leave the chat.");
-        writer.println();
-
-        System.out.println("--------------------------------------");
-        System.out.println("User Connected");
-        System.out.println("Username : " + username);
-        System.out.println("Address  : " + socket.getInetAddress());
-        System.out.println("Port     : " + socket.getPort());
-        System.out.println("--------------------------------------");
 
     }
 
     /**
-     * Continuously reads messages from the client.
+     * Read client messages continuously.
      */
     private void listenForMessages() throws IOException {
 
@@ -120,9 +148,7 @@ public class ClientHandler implements Runnable {
             message = message.trim();
 
             if (message.isEmpty()) {
-
                 continue;
-
             }
 
             if (message.equalsIgnoreCase("exit")) {
@@ -130,23 +156,16 @@ public class ClientHandler implements Runnable {
                 writer.println("Disconnecting...");
 
                 break;
-
             }
 
-            System.out.println("[" + username + "] " + message);
-
-            ChatServer.broadcast(
-                    "[" + username + "] " + message,
-                    this);
+            CommandProcessor.process(this, message);
 
         }
 
     }
 
     /**
-     * Sends a message to this client.
-     *
-     * @param message Message to send
+     * Send message to this client.
      */
     public void sendMessage(String message) {
 
@@ -159,9 +178,7 @@ public class ClientHandler implements Runnable {
     }
 
     /**
-     * Returns the client's username.
-     *
-     * @return username
+     * Username getter.
      */
     public String getUsername() {
 
@@ -170,16 +187,16 @@ public class ClientHandler implements Runnable {
     }
 
     /**
-     * Disconnects the client and releases resources.
+     * Disconnect client.
      */
     private void disconnect() {
 
-        ChatServer.removeClient(this);
+        if (registered) {
 
-        if (!"Guest".equals(username)) {
+            ChatServer.removeClient(username);
 
             ChatServer.broadcast(
-                    "[SERVER] " + username + " has left the chat.",
+                    "[SERVER] " + username + " left the chat.",
                     this);
 
         }
@@ -187,34 +204,33 @@ public class ClientHandler implements Runnable {
         try {
 
             if (reader != null) {
-
                 reader.close();
-
             }
 
         } catch (IOException ignored) {
         }
 
         if (writer != null) {
-
             writer.close();
-
         }
 
         try {
 
-            if (socket != null && !socket.isClosed()) {
+            if (socket != null &&
+                    !socket.isClosed()) {
 
                 socket.close();
-
             }
 
         } catch (IOException ignored) {
         }
 
-        System.out.println("--------------------------------------");
-        System.out.println(username + " disconnected.");
-        System.out.println("--------------------------------------");
+        if (username != null) {
+
+            System.out.println(
+                    username + " disconnected.");
+
+        }
 
     }
 
