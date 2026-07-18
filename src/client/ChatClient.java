@@ -12,20 +12,13 @@ import java.net.Socket;
  *
  * ChatClient.java
  *
- * Phase 3 Features
+ * Phase 4 Features
  * ----------------
- * ✓ Connects to Chat Server
- * ✓ Separate receiving thread
- * ✓ Reads keyboard input
- * ✓ Sends messages continuously
+ * ✓ Connects to server
+ * ✓ Separate receiver thread
+ * ✓ Real-time broadcast support
  * ✓ Graceful disconnect
- *
- * Upcoming Phases
- * ---------------
- * • Broadcast messaging
- * • Private messaging
- * • Active users
- * • Chat history
+ * ✓ Detects server shutdown
  * -------------------------------------------------------
  */
 public class ChatClient {
@@ -38,16 +31,14 @@ public class ChatClient {
     private PrintWriter writer;
     private BufferedReader keyboardReader;
 
+    private volatile boolean running = true;
+
     /**
      * Starts the client.
      */
     public void startClient() {
 
         try {
-
-            System.out.println("========================================");
-            System.out.println("        JAVA CHAT CLIENT");
-            System.out.println("========================================");
 
             connectToServer();
 
@@ -57,7 +48,9 @@ public class ChatClient {
 
         } catch (IOException exception) {
 
-            System.out.println("Connection Error : " + exception.getMessage());
+            System.out.println();
+            System.out.println("Unable to connect to the server.");
+            System.out.println(exception.getMessage());
 
         } finally {
 
@@ -68,7 +61,7 @@ public class ChatClient {
     }
 
     /**
-     * Connect to server.
+     * Connects to the chat server.
      */
     private void connectToServer() throws IOException {
 
@@ -84,18 +77,20 @@ public class ChatClient {
         keyboardReader = new BufferedReader(
                 new InputStreamReader(System.in));
 
-        System.out.println("Connected to server successfully.");
+        System.out.println();
+        System.out.println("===========================================");
+        System.out.println(" Connected to Java Chat Server");
+        System.out.println("===========================================");
         System.out.println();
 
     }
 
     /**
-     * Separate thread that continuously
-     * receives messages from the server.
+     * Receives messages from the server.
      */
     private void startReceiverThread() {
 
-        Thread receiverThread = new Thread(() -> {
+        Thread receiver = new Thread(() -> {
 
             try {
 
@@ -109,26 +104,34 @@ public class ChatClient {
 
             } catch (IOException ignored) {
 
+            } finally {
+
+                if (running) {
+
+                    System.out.println();
+                    System.out.println("[INFO] Server disconnected.");
+
+                    running = false;
+
+                }
+
             }
 
         });
 
-        receiverThread.setDaemon(true);
-        receiverThread.start();
+        receiver.setDaemon(true);
+        receiver.start();
 
     }
 
     /**
-     * Reads keyboard input and sends
-     * messages to server.
+     * Sends user messages to the server.
      */
     private void sendMessages() throws IOException {
 
-        String message;
+        while (running) {
 
-        while (true) {
-
-            message = keyboardReader.readLine();
+            String message = keyboardReader.readLine();
 
             if (message == null) {
 
@@ -140,6 +143,8 @@ public class ChatClient {
 
             if (message.equalsIgnoreCase("exit")) {
 
+                running = false;
+
                 break;
 
             }
@@ -149,9 +154,11 @@ public class ChatClient {
     }
 
     /**
-     * Close all resources.
+     * Releases resources.
      */
     private void disconnect() {
+
+        running = false;
 
         try {
 
@@ -193,7 +200,7 @@ public class ChatClient {
         }
 
         System.out.println();
-        System.out.println("Disconnected from server.");
+        System.out.println("Disconnected from chat server.");
 
     }
 

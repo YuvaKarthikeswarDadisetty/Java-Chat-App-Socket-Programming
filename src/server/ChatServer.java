@@ -3,101 +3,128 @@ package server;
 import java.io.IOException;
 import java.net.ServerSocket;
 import java.net.Socket;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
- * ---------------------------------------------------------
- * Project : Chat App with Socket Programming
- * File    : ChatServer.java
- * Author  : Yuva Karthikeswar
+ * -------------------------------------------------------
+ * Chat App with Socket Programming
  *
- * Description:
- * Main server class responsible for:
- * 1. Starting the chat server
- * 2. Listening on a TCP port
- * 3. Accepting client connections
- * 4. Creating a dedicated ClientHandler thread
- * ---------------------------------------------------------
+ * ChatServer.java
+ *
+ * Phase 4 Features
+ * ----------------
+ * ✓ Multi-client server
+ * ✓ Thread-safe client collection
+ * ✓ Broadcast support
+ * ✓ Client registration
+ * ✓ Client removal
+ * ✓ Join/Leave notifications
+ * -------------------------------------------------------
  */
-
 public class ChatServer {
 
-    // Default server port
-    public static final int PORT = 5000;
-
-    // Server socket reference
-    private ServerSocket serverSocket;
+    private static final int PORT = 5000;
 
     /**
-     * Starts the chat server.
+     * Thread-safe collection of all connected clients.
+     */
+    private static final Set<ClientHandler> clients =
+            ConcurrentHashMap.newKeySet();
+
+    /**
+     * Starts the server.
      */
     public void startServer() {
 
-        try {
+        System.out.println("==================================================");
+        System.out.println("        JAVA CHAT SERVER STARTED");
+        System.out.println("==================================================");
+        System.out.println("Listening on Port : " + PORT);
+        System.out.println("Waiting for clients...");
+        System.out.println("==================================================");
 
-            serverSocket = new ServerSocket(PORT);
+        try (ServerSocket serverSocket = new ServerSocket(PORT)) {
 
-            System.out.println("==================================================");
-            System.out.println("        JAVA CHAT SERVER STARTED SUCCESSFULLY      ");
-            System.out.println("==================================================");
-            System.out.println("Listening on Port : " + PORT);
-            System.out.println("Waiting for clients...");
-            System.out.println("Press CTRL + C to stop the server.");
-            System.out.println("==================================================");
-
-            // Keep accepting clients forever
             while (true) {
 
-                Socket clientSocket = serverSocket.accept();
+                Socket socket = serverSocket.accept();
 
                 System.out.println();
-                System.out.println("----------------------------------------------");
-                System.out.println("New Client Connected");
-                System.out.println("IP Address : " + clientSocket.getInetAddress());
-                System.out.println("Port       : " + clientSocket.getPort());
-                System.out.println("----------------------------------------------");
+                System.out.println("New client connected:");
+                System.out.println(socket.getInetAddress() + ":" + socket.getPort());
 
-                /*
-                 * Create a separate thread for every connected client.
-                 */
-                ClientHandler clientHandler = new ClientHandler(clientSocket);
+                ClientHandler clientHandler = new ClientHandler(socket);
 
-                Thread clientThread = new Thread(clientHandler);
+                addClient(clientHandler);
 
-                clientThread.start();
+                Thread thread = new Thread(clientHandler);
+                thread.start();
             }
 
-        } catch (IOException e) {
+        } catch (IOException exception) {
 
-            System.out.println();
-            System.out.println("Server Error : " + e.getMessage());
+            System.out.println("Server Error : " + exception.getMessage());
 
-        } finally {
-
-            stopServer();
         }
+
     }
 
     /**
-     * Stops the server safely.
+     * Registers a connected client.
      */
-    public void stopServer() {
+    public static void addClient(ClientHandler clientHandler) {
 
-        try {
+        clients.add(clientHandler);
 
-            if (serverSocket != null && !serverSocket.isClosed()) {
+        System.out.println("Active Clients : " + clients.size());
 
-                serverSocket.close();
+    }
 
-                System.out.println();
-                System.out.println("=================================");
-                System.out.println("Server Stopped Successfully.");
-                System.out.println("=================================");
+    /**
+     * Removes a disconnected client.
+     */
+    public static void removeClient(ClientHandler clientHandler) {
+
+        clients.remove(clientHandler);
+
+        System.out.println("Active Clients : " + clients.size());
+
+    }
+
+    /**
+     * Broadcasts a message to every connected client.
+     *
+     * @param message Message to send
+     */
+    public static void broadcast(String message) {
+
+        for (ClientHandler client : clients) {
+
+            client.sendMessage(message);
+
+        }
+
+    }
+
+    /**
+     * Broadcasts a message to every client except the sender.
+     *
+     * @param message Message to send
+     * @param sender  Client who sent the message
+     */
+    public static void broadcast(String message, ClientHandler sender) {
+
+        for (ClientHandler client : clients) {
+
+            if (client != sender) {
+
+                client.sendMessage(message);
+
             }
 
-        } catch (IOException e) {
-
-            System.out.println("Error while closing server : " + e.getMessage());
         }
+
     }
 
     /**
@@ -108,5 +135,7 @@ public class ChatServer {
         ChatServer server = new ChatServer();
 
         server.startServer();
+
     }
+
 }

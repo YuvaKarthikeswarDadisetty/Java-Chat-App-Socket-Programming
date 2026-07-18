@@ -12,23 +12,14 @@ import java.net.Socket;
  *
  * ClientHandler.java
  *
- * Handles communication for one connected client.
- *
- * Phase 3 Features
+ * Phase 4 Features
  * ----------------
- * ✓ One thread per client
- * ✓ Input stream
- * ✓ Output stream
  * ✓ Username registration
- * ✓ Continuous message reading
+ * ✓ Broadcast join notification
+ * ✓ Broadcast chat messages
+ * ✓ Broadcast leave notification
+ * ✓ Send messages to client
  * ✓ Graceful disconnect
- *
- * Upcoming Phases
- * ---------------
- * • Broadcast messaging
- * • Private messaging
- * • Active users
- * • Chat logging
  * -------------------------------------------------------
  */
 public class ClientHandler implements Runnable {
@@ -38,20 +29,12 @@ public class ClientHandler implements Runnable {
     private BufferedReader reader;
     private PrintWriter writer;
 
-    private String username;
+    private String username = "Guest";
 
-    /**
-     * Constructor
-     *
-     * @param socket Connected client socket
-     */
     public ClientHandler(Socket socket) {
         this.socket = socket;
     }
 
-    /**
-     * Main execution method.
-     */
     @Override
     public void run() {
 
@@ -60,6 +43,10 @@ public class ClientHandler implements Runnable {
             initializeStreams();
 
             registerUser();
+
+            ChatServer.broadcast(
+                    "[SERVER] " + username + " has joined the chat.",
+                    this);
 
             listenForMessages();
 
@@ -70,12 +57,13 @@ public class ClientHandler implements Runnable {
         } finally {
 
             disconnect();
+
         }
 
     }
 
     /**
-     * Initializes input and output streams.
+     * Initializes client input and output streams.
      */
     private void initializeStreams() throws IOException {
 
@@ -89,42 +77,39 @@ public class ClientHandler implements Runnable {
     }
 
     /**
-     * Reads username from client.
+     * Reads the username from the client.
      */
     private void registerUser() throws IOException {
 
-        writer.println();
         writer.println("======================================");
         writer.println(" Connected to Java Chat Server");
         writer.println("======================================");
         writer.println("Enter your username:");
 
-        username = reader.readLine();
+        String input = reader.readLine();
 
-        if (username == null || username.trim().isEmpty()) {
+        if (input != null && !input.trim().isEmpty()) {
 
-            username = "Guest";
+            username = input.trim();
 
         }
 
-        username = username.trim();
+        writer.println();
+        writer.println("Welcome " + username + "!");
+        writer.println("Type 'exit' to leave the chat.");
+        writer.println();
 
         System.out.println("--------------------------------------");
         System.out.println("User Connected");
         System.out.println("Username : " + username);
-        System.out.println("IP       : " + socket.getInetAddress());
+        System.out.println("Address  : " + socket.getInetAddress());
         System.out.println("Port     : " + socket.getPort());
         System.out.println("--------------------------------------");
-
-        writer.println();
-        writer.println("Welcome " + username + "!");
-        writer.println("Type 'exit' to disconnect.");
-        writer.println();
 
     }
 
     /**
-     * Continuously reads messages from client.
+     * Continuously reads messages from the client.
      */
     private void listenForMessages() throws IOException {
 
@@ -150,20 +135,54 @@ public class ClientHandler implements Runnable {
 
             System.out.println("[" + username + "] " + message);
 
-            /*
-             * Phase 4
-             * --------
-             * Broadcast message to all connected users.
-             */
+            ChatServer.broadcast(
+                    "[" + username + "] " + message,
+                    this);
 
         }
 
     }
 
     /**
-     * Closes all resources.
+     * Sends a message to this client.
+     *
+     * @param message Message to send
+     */
+    public void sendMessage(String message) {
+
+        if (writer != null) {
+
+            writer.println(message);
+
+        }
+
+    }
+
+    /**
+     * Returns the client's username.
+     *
+     * @return username
+     */
+    public String getUsername() {
+
+        return username;
+
+    }
+
+    /**
+     * Disconnects the client and releases resources.
      */
     private void disconnect() {
+
+        ChatServer.removeClient(this);
+
+        if (!"Guest".equals(username)) {
+
+            ChatServer.broadcast(
+                    "[SERVER] " + username + " has left the chat.",
+                    this);
+
+        }
 
         try {
 
