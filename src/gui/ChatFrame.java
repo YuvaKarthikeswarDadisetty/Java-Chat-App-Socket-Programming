@@ -9,36 +9,26 @@ import java.awt.*;
  *
  * ChatFrame.java
  *
- * Phase 9.4
+ * Phase 9.5
  *
  * Features
  * --------
+ * ✓ UserPanel
  * ✓ ChatPanel
  * ✓ MessageInputPanel
  * ✓ Status Bar
- * ✓ Modular Layout
  * -------------------------------------------------------
  */
 public class ChatFrame extends JFrame {
 
-    /**
-     * Chat display.
-     */
+    private final UserPanel userPanel;
+
     private final ChatPanel chatPanel;
 
-    /**
-     * Message input panel.
-     */
     private final MessageInputPanel inputPanel;
 
-    /**
-     * Status bar.
-     */
     private final JLabel statusLabel;
 
-    /**
-     * Constructor.
-     */
     public ChatFrame() {
 
         super("Java Socket Chat");
@@ -58,6 +48,12 @@ public class ChatFrame extends JFrame {
         add(statusLabel,
                 BorderLayout.NORTH);
 
+        userPanel =
+                new UserPanel();
+
+        add(userPanel,
+                BorderLayout.WEST);
+
         chatPanel =
                 new ChatPanel();
 
@@ -70,23 +66,17 @@ public class ChatFrame extends JFrame {
         add(inputPanel,
                 BorderLayout.SOUTH);
 
-        /*
-         * Press ENTER to Send.
-         */
         getRootPane().setDefaultButton(
                 inputPanel.getSendButton());
 
     }
 
-    /**
-     * Initializes frame.
-     */
     private void initializeFrame() {
 
         setDefaultCloseOperation(
                 JFrame.EXIT_ON_CLOSE);
 
-        setSize(900, 600);
+        setSize(1100, 650);
 
         setLocationRelativeTo(null);
 
@@ -94,18 +84,12 @@ public class ChatFrame extends JFrame {
 
     }
 
-    /**
-     * Appends chat message.
-     */
     public void appendMessage(String message) {
 
         chatPanel.appendMessage(message);
 
     }
 
-    /**
-     * Updates connection status.
-     */
     public void setStatus(String status) {
 
         statusLabel.setText(
@@ -113,18 +97,18 @@ public class ChatFrame extends JFrame {
 
     }
 
-    /**
-     * Returns ChatPanel.
-     */
     public ChatPanel getChatPanel() {
 
         return chatPanel;
 
     }
 
-    /**
-     * Returns MessageInputPanel.
-     */
+    public UserPanel getUserPanel() {
+
+        return userPanel;
+
+    }
+
     public MessageInputPanel getInputPanel() {
 
         return inputPanel;
@@ -132,7 +116,7 @@ public class ChatFrame extends JFrame {
     }
 
     /**
-     * Standalone test.
+     * GUI Test
      */
     public static void main(String[] args) {
 
@@ -145,13 +129,20 @@ public class ChatFrame extends JFrame {
 
             frame.setStatus("Connected");
 
-            frame.appendMessage("=================================");
+            frame.appendMessage("================================");
             frame.appendMessage(" Java Socket Chat");
-            frame.appendMessage("=================================");
+            frame.appendMessage("================================");
             frame.appendMessage("");
+
             frame.appendMessage("Alice : Hello");
             frame.appendMessage("Bob : Hi");
-            frame.appendMessage("[SYSTEM] Phase 9.4 Loaded");
+
+            frame.appendMessage("[SYSTEM] User Panel Loaded");
+
+            frame.getUserPanel().addUser("Alice");
+            frame.getUserPanel().addUser("Bob");
+            frame.getUserPanel().addUser("Charlie");
+            frame.getUserPanel().addUser("David");
 
         });
 
