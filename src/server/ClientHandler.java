@@ -12,13 +12,16 @@ import java.net.Socket;
  *
  * ClientHandler.java
  *
- * Phase 5 Features
+ * Phase 7.4
+ *
+ * Responsibilities
  * ----------------
- * ✓ Unique username validation
- * ✓ Client registration
- * ✓ Command delegation
- * ✓ Broadcast join/leave messages
- * ✓ Graceful disconnect
+ * ✓ Initialize socket streams
+ * ✓ Delegate registration
+ * ✓ Send chat history
+ * ✓ Read incoming messages
+ * ✓ Delegate commands
+ * ✓ Delegate cleanup
  * -------------------------------------------------------
  */
 public class ClientHandler implements Runnable {
@@ -29,7 +32,6 @@ public class ClientHandler implements Runnable {
     private PrintWriter writer;
 
     private String username;
-    private boolean registered = false;
 
     public ClientHandler(Socket socket) {
         this.socket = socket;
@@ -42,36 +44,36 @@ public class ClientHandler implements Runnable {
 
             initializeStreams();
 
-            if (!registerUser()) {
+            if (!ClientRegistration.register(this)) {
                 return;
             }
 
-            ChatServer.broadcast(
-                    "[SERVER] " + username + " joined the chat.",
-                    this);
+            HistoryService.sendHistory(this);
 
             listenForMessages();
 
         } catch (IOException exception) {
 
-            System.out.println("Connection Error : "
-                    + exception.getMessage());
+            System.out.println(
+                    "Connection Error: "
+                            + exception.getMessage());
 
         } finally {
 
-            disconnect();
+            ConnectionManager.disconnect(this);
 
         }
 
     }
 
     /**
-     * Initialize socket streams.
+     * Initializes socket streams.
      */
     private void initializeStreams() throws IOException {
 
         reader = new BufferedReader(
-                new InputStreamReader(socket.getInputStream()));
+                new InputStreamReader(
+                        socket.getInputStream()));
 
         writer = new PrintWriter(
                 socket.getOutputStream(),
@@ -80,158 +82,79 @@ public class ClientHandler implements Runnable {
     }
 
     /**
-     * Register a unique username.
+     * Reads client messages continuously.
      */
-    private boolean registerUser() throws IOException {
+    private void listenForMessages() throws IOException {
 
-        writer.println("====================================");
-        writer.println(" Welcome to Java Chat Server");
-        writer.println("====================================");
+        String input;
 
-        while (true) {
-
-            writer.println("Enter username:");
-
-            String input = reader.readLine();
-
-            if (input == null) {
-                return false;
-            }
+        while ((input = reader.readLine()) != null) {
 
             input = input.trim();
 
             if (input.isEmpty()) {
-
-                writer.println(
-                        "[SERVER] Username cannot be empty.");
-
-                continue;
-
-            }
-
-            if (ChatServer.registerClient(input, this)) {
-
-                username = input;
-                registered = true;
-
-                writer.println();
-                writer.println("Welcome " + username + "!");
-                writer.println("Type /users");
-                writer.println("Type /msg <user> <message>");
-                writer.println("Type exit to disconnect.");
-                writer.println();
-
-                System.out.println(
-                        username + " connected.");
-
-                return true;
-
-            }
-
-            writer.println(
-                    "[SERVER] Username already exists.");
-            writer.println(
-                    "Please choose another username.");
-        }
-
-    }
-
-    /**
-     * Read client messages continuously.
-     */
-    private void listenForMessages() throws IOException {
-
-        String message;
-
-        while ((message = reader.readLine()) != null) {
-
-            message = message.trim();
-
-            if (message.isEmpty()) {
                 continue;
             }
 
-            if (message.equalsIgnoreCase("exit")) {
+            if (input.equalsIgnoreCase("exit")) {
 
                 writer.println("Disconnecting...");
 
                 break;
             }
 
-            CommandProcessor.process(this, message);
+            CommandProcessor.process(
+                    this,
+                    input);
 
         }
 
     }
 
     /**
-     * Send message to this client.
+     * Sends a message to this client.
      */
     public void sendMessage(String message) {
 
         if (writer != null) {
-
             writer.println(message);
-
         }
 
     }
 
     /**
-     * Username getter.
+     * Returns client's socket.
+     */
+    public Socket getSocket() {
+        return socket;
+    }
+
+    /**
+     * Returns input reader.
+     */
+    public BufferedReader getReader() {
+        return reader;
+    }
+
+    /**
+     * Returns output writer.
+     */
+    public PrintWriter getWriter() {
+        return writer;
+    }
+
+    /**
+     * Returns username.
      */
     public String getUsername() {
-
         return username;
-
     }
 
     /**
-     * Disconnect client.
+     * Sets username after successful registration.
      */
-    private void disconnect() {
-
-        if (registered) {
-
-            ChatServer.removeClient(username);
-
-            ChatServer.broadcast(
-                    "[SERVER] " + username + " left the chat.",
-                    this);
-
-        }
-
-        try {
-
-            if (reader != null) {
-                reader.close();
-            }
-
-        } catch (IOException ignored) {
-        }
-
-        if (writer != null) {
-            writer.close();
-        }
-
-        try {
-
-            if (socket != null &&
-                    !socket.isClosed()) {
-
-                socket.close();
-            }
-
-        } catch (IOException ignored) {
-        }
-
-        if (username != null) {
-
-            System.out.println(
-                    username + " disconnected.");
-
-        }
-
+    public void setUsername(String username) {
+        this.username = username;
     }
 
 }

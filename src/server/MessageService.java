@@ -12,11 +12,12 @@ import common.Message;
  * Central service responsible for delivering
  * messages between connected clients.
  *
- * Phase 6 Features
+ * Phase 7 Features
  * ----------------
  * ✓ Broadcast messages
  * ✓ Private messages
  * ✓ System messages
+ * ✓ Chat history
  * ✓ Logging integration
  * -------------------------------------------------------
  */
@@ -35,10 +36,17 @@ public final class MessageService {
                         sender.getUsername(),
                         text);
 
+        String formattedMessage = message.toDisplayString();
+
+        // Store message in history
+        ChatHistory.addMessage(formattedMessage);
+
+        // Broadcast to all connected clients except sender
         ChatServer.broadcast(
-                message.toDisplayString(),
+                formattedMessage,
                 sender);
 
+        // Log the message
         ChatLogger.chat(
                 sender.getUsername(),
                 text);
@@ -48,9 +56,9 @@ public final class MessageService {
     /**
      * Sends a private message.
      *
-     * @param sender Sender
+     * @param sender   Sender
      * @param receiver Receiver username
-     * @param text Message content
+     * @param text     Message content
      */
     public static void privateMessage(
             ClientHandler sender,
@@ -64,8 +72,8 @@ public final class MessageService {
 
             sender.sendMessage(
                     "[SERVER] User '" +
-                    receiver +
-                    "' is not online.");
+                            receiver +
+                            "' is not online.");
 
             return;
 
@@ -81,17 +89,17 @@ public final class MessageService {
                 message.toDisplayString());
 
         sender.sendMessage(
-                "[Private -> "
-                        + receiver
-                        + "] "
-                        + text);
+                "[Private -> " +
+                        receiver +
+                        "] " +
+                        text);
 
         ChatLogger.chat(
                 sender.getUsername(),
-                "[PRIVATE -> "
-                        + receiver
-                        + "] "
-                        + text);
+                "[PRIVATE -> " +
+                        receiver +
+                        "] " +
+                        text);
 
     }
 

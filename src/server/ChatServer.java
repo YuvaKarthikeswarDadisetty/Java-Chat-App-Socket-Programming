@@ -1,5 +1,7 @@
 package server;
 
+import common.ChatLogger;
+
 import java.io.IOException;
 import java.net.ServerSocket;
 import java.net.Socket;
@@ -12,13 +14,17 @@ import java.util.concurrent.ConcurrentHashMap;
  *
  * ChatServer.java
  *
- * Phase 5 Features
- * ----------------
- * ✓ Thread-safe username registry
- * ✓ Unique username validation support
- * ✓ Client lookup by username
+ * Phase 7.5
+ *
+ * Features
+ * --------
+ * ✓ Thread-safe client registry
+ * ✓ Username validation
+ * ✓ Client lookup
  * ✓ Broadcast messaging
- * ✓ Active user listing
+ * ✓ Active user list
+ * ✓ Server logging
+ * ✓ Service-based architecture support
  * -------------------------------------------------------
  */
 public class ChatServer {
@@ -31,14 +37,15 @@ public class ChatServer {
     private static final Map<String, ClientHandler> clients =
             new ConcurrentHashMap<>();
 
+    /**
+     * Starts the chat server.
+     */
     public void startServer() {
 
-        System.out.println("==================================================");
-        System.out.println("        JAVA CHAT SERVER STARTED");
-        System.out.println("==================================================");
-        System.out.println("Listening on Port : " + PORT);
-        System.out.println("Waiting for clients...");
-        System.out.println("==================================================");
+        ChatLogger.info("========================================");
+        ChatLogger.info(" JAVA CHAT SERVER STARTED ");
+        ChatLogger.info(" Listening on Port : " + PORT);
+        ChatLogger.info("========================================");
 
         try (ServerSocket serverSocket = new ServerSocket(PORT)) {
 
@@ -46,54 +53,73 @@ public class ChatServer {
 
                 Socket socket = serverSocket.accept();
 
-                System.out.println();
-                System.out.println("Client Connected : "
-                        + socket.getInetAddress()
-                        + ":" + socket.getPort());
+                ChatLogger.info(
+                        "Client Connected : "
+                                + socket.getInetAddress()
+                                + ":" + socket.getPort());
 
-                Thread thread = new Thread(new ClientHandler(socket));
-                thread.start();
+                Thread clientThread =
+                        new Thread(new ClientHandler(socket));
+
+                clientThread.start();
 
             }
 
         } catch (IOException exception) {
 
-            System.out.println("Server Error : " + exception.getMessage());
+            ChatLogger.error(
+                    "Server Error : "
+                            + exception.getMessage());
 
         }
 
     }
 
     /**
-     * Registers a username.
+     * Registers a client.
      *
-     * @return true if username was registered.
+     * @return true if registration succeeds.
      */
     public static boolean registerClient(
             String username,
             ClientHandler handler) {
 
-        return clients.putIfAbsent(username, handler) == null;
+        boolean registered =
+                clients.putIfAbsent(username, handler) == null;
 
-    }
+        if (registered) {
 
-    /**
-     * Removes a disconnected client.
-     */
-    public static void removeClient(String username) {
-
-        if (username != null) {
-
-            clients.remove(username);
-
-            System.out.println("Active Clients : " + clients.size());
+            ChatLogger.info(
+                    username
+                            + " registered. Active Clients : "
+                            + clients.size());
 
         }
 
+        return registered;
+
     }
 
     /**
-     * Returns true if username already exists.
+     * Removes a client.
+     */
+    public static void removeClient(String username) {
+
+        if (username == null) {
+            return;
+        }
+
+        clients.remove(username);
+
+        ChatLogger.info(
+                username
+                        + " removed. Active Clients : "
+                        + clients.size());
+
+    }
+
+    /**
+     * Returns true if username exists.
      */
     public static boolean usernameExists(String username) {
 
@@ -102,7 +128,7 @@ public class ChatServer {
     }
 
     /**
-     * Returns a client by username.
+     * Finds a client by username.
      */
     public static ClientHandler getClient(String username) {
 
@@ -111,7 +137,7 @@ public class ChatServer {
     }
 
     /**
-     * Broadcasts to everyone.
+     * Broadcast to every connected client.
      */
     public static void broadcast(String message) {
 
@@ -124,7 +150,7 @@ public class ChatServer {
     }
 
     /**
-     * Broadcasts to everyone except sender.
+     * Broadcast to everyone except sender.
      */
     public static void broadcast(
             String message,
@@ -143,7 +169,7 @@ public class ChatServer {
     }
 
     /**
-     * Returns all usernames.
+     * Returns online users.
      */
     public static String getActiveUsers() {
 
@@ -153,24 +179,27 @@ public class ChatServer {
 
         }
 
-        StringBuilder builder = new StringBuilder();
+        StringBuilder builder =
+                new StringBuilder();
 
-        builder.append("Online Users:\n");
+        builder.append("===== Online Users =====\n");
 
         for (String username : clients.keySet()) {
 
             builder.append("• ")
                     .append(username)
-                    .append("\n");
+                    .append('\n');
 
         }
+
+        builder.append("========================");
 
         return builder.toString();
 
     }
 
     /**
-     * Returns active user count.
+     * Returns active client count.
      */
     public static int getClientCount() {
 
