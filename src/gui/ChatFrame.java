@@ -9,27 +9,28 @@ import java.awt.*;
  *
  * ChatFrame.java
  *
- * Phase 9.2
+ * Phase 9.3
  *
  * Features
  * --------
- * ✓ Chat Area
+ * ✓ ChatPanel Integration
  * ✓ Message Input
  * ✓ Send Button
  * ✓ Status Bar
  * ✓ Auto Scroll
- * ✓ Professional Layout
+ * ✓ Ready for UserPanel
+ * ✓ Ready for RoomPanel
  * -------------------------------------------------------
  */
 public class ChatFrame extends JFrame {
 
     /**
-     * Chat display area.
+     * Chat display panel.
      */
-    private final JTextArea chatArea;
+    private final ChatPanel chatPanel;
 
     /**
-     * Message input.
+     * Message input field.
      */
     private final JTextField messageField;
 
@@ -50,50 +51,43 @@ public class ChatFrame extends JFrame {
 
         super("Java Socket Chat");
 
-        setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
-
-        setSize(900, 600);
-
-        setLocationRelativeTo(null);
-
-        setLayout(new BorderLayout(10, 10));
+        initializeFrame();
 
         /*
          * -----------------------------
-         * Chat Area
+         * Status Bar
          * -----------------------------
          */
-        chatArea = new JTextArea();
+        statusLabel = new JLabel("Status : Disconnected");
 
-        chatArea.setEditable(false);
+        statusLabel.setBorder(
+                BorderFactory.createEmptyBorder(
+                        5,
+                        10,
+                        5,
+                        10));
 
-        chatArea.setFont(
-                new Font("Monospaced",
-                        Font.PLAIN,
-                        14));
+        add(statusLabel, BorderLayout.NORTH);
 
-        chatArea.setLineWrap(true);
+        /*
+         * -----------------------------
+         * Chat Panel
+         * -----------------------------
+         */
+        chatPanel = new ChatPanel();
 
-        chatArea.setWrapStyleWord(true);
-
-        JScrollPane chatScroll =
-                new JScrollPane(chatArea);
-
-        add(chatScroll, BorderLayout.CENTER);
+        add(chatPanel, BorderLayout.CENTER);
 
         /*
          * -----------------------------
          * Bottom Panel
          * -----------------------------
          */
-        JPanel bottomPanel =
-                new JPanel(new BorderLayout(10, 0));
+        JPanel bottomPanel = new JPanel(new BorderLayout(10, 0));
 
-        messageField =
-                new JTextField();
+        messageField = new JTextField();
 
-        sendButton =
-                new JButton("Send");
+        sendButton = new JButton("Send");
 
         bottomPanel.add(
                 messageField,
@@ -103,50 +97,41 @@ public class ChatFrame extends JFrame {
                 sendButton,
                 BorderLayout.EAST);
 
-        add(bottomPanel,
-                BorderLayout.SOUTH);
+        add(bottomPanel, BorderLayout.SOUTH);
 
         /*
-         * -----------------------------
-         * Status Bar
-         * -----------------------------
-         */
-        statusLabel =
-                new JLabel("Status : Disconnected");
-
-        statusLabel.setBorder(
-                BorderFactory.createEmptyBorder(
-                        5,
-                        10,
-                        5,
-                        10));
-
-        add(statusLabel,
-                BorderLayout.NORTH);
-
-        /*
-         * Press ENTER to send.
+         * Press ENTER to Send
          */
         getRootPane().setDefaultButton(sendButton);
 
     }
 
     /**
-     * Appends text to chat.
-     *
-     * @param message Chat message
+     * Initializes frame.
      */
-    public void appendMessage(String message) {
+    private void initializeFrame() {
 
-        chatArea.append(message + "\n");
+        setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
 
-        chatArea.setCaretPosition(
-                chatArea.getDocument().getLength());
+        setSize(900, 600);
+
+        setLocationRelativeTo(null);
+
+        setLayout(new BorderLayout(10, 10));
 
     }
 
     /**
-     * Clears input field.
+     * Appends a message.
+     */
+    public void appendMessage(String message) {
+
+        chatPanel.appendMessage(message);
+
+    }
+
+    /**
+     * Clears message input.
      */
     public void clearInput() {
 
@@ -155,7 +140,7 @@ public class ChatFrame extends JFrame {
     }
 
     /**
-     * Returns current input.
+     * Returns input text.
      */
     public String getInputText() {
 
@@ -164,12 +149,21 @@ public class ChatFrame extends JFrame {
     }
 
     /**
-     * Updates connection status.
+     * Updates status.
      */
     public void setStatus(String status) {
 
         statusLabel.setText(
                 "Status : " + status);
+
+    }
+
+    /**
+     * Returns ChatPanel.
+     */
+    public ChatPanel getChatPanel() {
+
+        return chatPanel;
 
     }
 
@@ -192,22 +186,47 @@ public class ChatFrame extends JFrame {
     }
 
     /**
-     * Standalone testing.
+     * Enables/Disables input controls.
+     */
+    public void setInputEnabled(boolean enabled) {
+
+        messageField.setEnabled(enabled);
+
+        sendButton.setEnabled(enabled);
+
+    }
+
+    /**
+     * Gives focus to message box.
+     */
+    public void focusInput() {
+
+        messageField.requestFocusInWindow();
+
+    }
+
+    /**
+     * Test entry point.
      */
     public static void main(String[] args) {
 
         SwingUtilities.invokeLater(() -> {
 
-            ChatFrame frame =
-                    new ChatFrame();
+            ChatFrame frame = new ChatFrame();
 
             frame.setVisible(true);
 
-            frame.appendMessage(
-                    "Welcome to Java Socket Chat");
+            frame.setStatus("Connected");
 
-            frame.appendMessage(
-                    "Phase 9.2 GUI Loaded Successfully.");
+            frame.appendMessage("=================================");
+            frame.appendMessage(" Welcome to Java Socket Chat");
+            frame.appendMessage("=================================");
+            frame.appendMessage("");
+            frame.appendMessage("Alice : Hello Everyone!");
+            frame.appendMessage("Bob : Hi Alice!");
+            frame.appendMessage("Charlie : Good Morning!");
+            frame.appendMessage("");
+            frame.appendMessage("[SYSTEM] GUI Loaded Successfully.");
 
         });
 
