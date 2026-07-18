@@ -9,38 +9,30 @@ import java.awt.*;
  *
  * ChatFrame.java
  *
- * Phase 9.3
+ * Phase 9.4
  *
  * Features
  * --------
- * ✓ ChatPanel Integration
- * ✓ Message Input
- * ✓ Send Button
+ * ✓ ChatPanel
+ * ✓ MessageInputPanel
  * ✓ Status Bar
- * ✓ Auto Scroll
- * ✓ Ready for UserPanel
- * ✓ Ready for RoomPanel
+ * ✓ Modular Layout
  * -------------------------------------------------------
  */
 public class ChatFrame extends JFrame {
 
     /**
-     * Chat display panel.
+     * Chat display.
      */
     private final ChatPanel chatPanel;
 
     /**
-     * Message input field.
+     * Message input panel.
      */
-    private final JTextField messageField;
+    private final MessageInputPanel inputPanel;
 
     /**
-     * Send button.
-     */
-    private final JButton sendButton;
-
-    /**
-     * Connection status.
+     * Status bar.
      */
     private final JLabel statusLabel;
 
@@ -53,12 +45,8 @@ public class ChatFrame extends JFrame {
 
         initializeFrame();
 
-        /*
-         * -----------------------------
-         * Status Bar
-         * -----------------------------
-         */
-        statusLabel = new JLabel("Status : Disconnected");
+        statusLabel =
+                new JLabel("Status : Disconnected");
 
         statusLabel.setBorder(
                 BorderFactory.createEmptyBorder(
@@ -67,42 +55,26 @@ public class ChatFrame extends JFrame {
                         5,
                         10));
 
-        add(statusLabel, BorderLayout.NORTH);
+        add(statusLabel,
+                BorderLayout.NORTH);
 
-        /*
-         * -----------------------------
-         * Chat Panel
-         * -----------------------------
-         */
-        chatPanel = new ChatPanel();
+        chatPanel =
+                new ChatPanel();
 
-        add(chatPanel, BorderLayout.CENTER);
-
-        /*
-         * -----------------------------
-         * Bottom Panel
-         * -----------------------------
-         */
-        JPanel bottomPanel = new JPanel(new BorderLayout(10, 0));
-
-        messageField = new JTextField();
-
-        sendButton = new JButton("Send");
-
-        bottomPanel.add(
-                messageField,
+        add(chatPanel,
                 BorderLayout.CENTER);
 
-        bottomPanel.add(
-                sendButton,
-                BorderLayout.EAST);
+        inputPanel =
+                new MessageInputPanel();
 
-        add(bottomPanel, BorderLayout.SOUTH);
+        add(inputPanel,
+                BorderLayout.SOUTH);
 
         /*
-         * Press ENTER to Send
+         * Press ENTER to Send.
          */
-        getRootPane().setDefaultButton(sendButton);
+        getRootPane().setDefaultButton(
+                inputPanel.getSendButton());
 
     }
 
@@ -111,7 +83,8 @@ public class ChatFrame extends JFrame {
      */
     private void initializeFrame() {
 
-        setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+        setDefaultCloseOperation(
+                JFrame.EXIT_ON_CLOSE);
 
         setSize(900, 600);
 
@@ -122,7 +95,7 @@ public class ChatFrame extends JFrame {
     }
 
     /**
-     * Appends a message.
+     * Appends chat message.
      */
     public void appendMessage(String message) {
 
@@ -131,25 +104,7 @@ public class ChatFrame extends JFrame {
     }
 
     /**
-     * Clears message input.
-     */
-    public void clearInput() {
-
-        messageField.setText("");
-
-    }
-
-    /**
-     * Returns input text.
-     */
-    public String getInputText() {
-
-        return messageField.getText().trim();
-
-    }
-
-    /**
-     * Updates status.
+     * Updates connection status.
      */
     public void setStatus(String status) {
 
@@ -168,65 +123,35 @@ public class ChatFrame extends JFrame {
     }
 
     /**
-     * Returns send button.
+     * Returns MessageInputPanel.
      */
-    public JButton getSendButton() {
+    public MessageInputPanel getInputPanel() {
 
-        return sendButton;
+        return inputPanel;
 
     }
 
     /**
-     * Returns message field.
-     */
-    public JTextField getMessageField() {
-
-        return messageField;
-
-    }
-
-    /**
-     * Enables/Disables input controls.
-     */
-    public void setInputEnabled(boolean enabled) {
-
-        messageField.setEnabled(enabled);
-
-        sendButton.setEnabled(enabled);
-
-    }
-
-    /**
-     * Gives focus to message box.
-     */
-    public void focusInput() {
-
-        messageField.requestFocusInWindow();
-
-    }
-
-    /**
-     * Test entry point.
+     * Standalone test.
      */
     public static void main(String[] args) {
 
         SwingUtilities.invokeLater(() -> {
 
-            ChatFrame frame = new ChatFrame();
+            ChatFrame frame =
+                    new ChatFrame();
 
             frame.setVisible(true);
 
             frame.setStatus("Connected");
 
             frame.appendMessage("=================================");
-            frame.appendMessage(" Welcome to Java Socket Chat");
+            frame.appendMessage(" Java Socket Chat");
             frame.appendMessage("=================================");
             frame.appendMessage("");
-            frame.appendMessage("Alice : Hello Everyone!");
-            frame.appendMessage("Bob : Hi Alice!");
-            frame.appendMessage("Charlie : Good Morning!");
-            frame.appendMessage("");
-            frame.appendMessage("[SYSTEM] GUI Loaded Successfully.");
+            frame.appendMessage("Alice : Hello");
+            frame.appendMessage("Bob : Hi");
+            frame.appendMessage("[SYSTEM] Phase 9.4 Loaded");
 
         });
 
