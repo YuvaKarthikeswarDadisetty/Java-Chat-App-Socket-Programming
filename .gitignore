@@ -1,22 +1,30 @@
-# Java
+# Compiled Java files
 *.class
 
-# Build folders
-bin/
-out/
-target/
-
-# Logs
+# Log files
 *.log
 
-# VS Code
+# VS Code settings
 .vscode/
 
-# IntelliJ IDEA
+# IntelliJ
 .idea/
-*.iml
 
 # Eclipse
 .project
 .classpath
 .settings/
+
+# macOS
+.DS_Store
+
+# Windows
+Thumbs.db
+
+# Build directories
+bin/
+out/
+target/
+
+# Temporary files
+*.tmp

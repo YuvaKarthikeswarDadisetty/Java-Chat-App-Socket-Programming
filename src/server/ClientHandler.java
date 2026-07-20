@@ -1,62 +1,26 @@
 package server;
 
+import common.Message;
+import common.UserSession;
+
 import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStreamReader;
 import java.io.PrintWriter;
 import java.net.Socket;
 
-/**
- * -------------------------------------------------------
- * Chat App with Socket Programming
- *
- * ClientHandler.java
- *
- * Phase 8.5
- *
- * Responsibilities
- * ----------------
- * ✓ Initialize socket streams
- * ✓ Delegate registration
- * ✓ Automatically join Lobby
- * ✓ Send chat history
- * ✓ Read incoming messages
- * ✓ Delegate commands
- * ✓ Delegate cleanup
- * -------------------------------------------------------
- */
 public class ClientHandler implements Runnable {
 
-    /**
-     * Client socket.
-     */
     private final Socket socket;
 
-    /**
-     * Input stream.
-     */
     private BufferedReader reader;
 
-    /**
-     * Output stream.
-     */
     private PrintWriter writer;
 
-    /**
-     * Client username.
-     */
     private String username;
 
-    /**
-     * Current chat room.
-     */
-    private ChatRoom currentRoom;
+    private UserSession session;
 
-    /**
-     * Constructor.
-     *
-     * @param socket Client socket
-     */
     public ClientHandler(Socket socket) {
 
         this.socket = socket;
@@ -70,109 +34,204 @@ public class ClientHandler implements Runnable {
 
             initializeStreams();
 
-            /*
-             * Register client.
-             */
-            if (!ClientRegistration.register(this)) {
-
+            if (!registerUser()) {
                 return;
+            }
+
+            ChatServer.broadcastSystemMessage(
+                    username + " joined the chat.");
+
+            String input;
+
+            while ((input = reader.readLine()) != null) {
+
+                input = input.trim();
+
+                if (input.isEmpty()) {
+                    continue;
+                }
+
+                if (input.equalsIgnoreCase("/exit")) {
+                    break;
+                }
+
+                if (input.equalsIgnoreCase("/users")) {
+
+                    sendOnlineUsers();
+
+                    continue;
+                }
+
+                if (input.startsWith("/msg ")) {
+
+                    processPrivateMessage(input);
+
+                    continue;
+                }
+
+                processPublicMessage(input);
 
             }
 
-            /*
-             * Automatically join Lobby.
-             */
-            ChatRoomManager.joinRoom(
-                    this,
-                    ChatRoomManager.DEFAULT_ROOM);
-
-            /*
-             * Send previous messages.
-             */
-            HistoryService.sendHistory(this);
-
-            /*
-             * Start listening.
-             */
-            listenForMessages();
-
-        } catch (IOException exception) {
+        } catch (IOException e) {
 
             System.out.println(
-                    "Connection Error : "
-                            + exception.getMessage());
+                    "Connection Lost : "
+                            + e.getMessage());
 
         } finally {
 
-            ConnectionManager.disconnect(this);
+            disconnect();
 
         }
 
     }
 
     /**
-     * Initializes client streams.
+     * Initializes input/output streams.
      */
-    private void initializeStreams()
-            throws IOException {
+    private void initializeStreams() throws IOException {
 
-        reader =
-                new BufferedReader(
-                        new InputStreamReader(
-                                socket.getInputStream()));
+        reader = new BufferedReader(
+                new InputStreamReader(
+                        socket.getInputStream()));
 
-        writer =
-                new PrintWriter(
-                        socket.getOutputStream(),
-                        true);
+        writer = new PrintWriter(
+                socket.getOutputStream(),
+                true);
 
     }
 
     /**
-     * Reads messages continuously.
+     * Reads and validates username.
      */
-    private void listenForMessages()
-            throws IOException {
+    private boolean registerUser() throws IOException {
 
-        String input;
+        writer.println("Enter Username:");
 
-        while ((input = reader.readLine()) != null) {
+        username = reader.readLine();
 
-            input = input.trim();
+        if (username == null) {
+            return false;
+        }
 
-            if (input.isEmpty()) {
+        username = username.trim();
 
-                continue;
+        if (username.isEmpty()) {
 
-            }
+            writer.println(
+                    "Username cannot be empty.");
 
-            /*
-             * Exit command.
-             */
-            if (input.equalsIgnoreCase("exit")) {
+            return false;
 
-                writer.println(
-                        "Disconnecting...");
+        }
 
-                break;
+        if (!ChatServer.registerUsername(username)) {
 
-            }
+            writer.println(
+                    "Username already exists.");
 
-            /*
-             * Delegate processing.
-             */
-            CommandProcessor.process(
-                    this,
-                    input);
+            return false;
+
+        }
+
+        session =
+                new UserSession(
+                        username,
+                        socket);
+
+        writer.println(
+                "Welcome " + username + "!");
+
+        return true;
+
+    }
+
+    /**
+     * Processes a public message.
+     */
+    private void processPublicMessage(String text) {
+
+        Message message =
+                new Message(
+                        username,
+                        null,
+                        text,
+                        Message.MessageType.PUBLIC);
+
+        ChatServer.broadcast(
+                message.toString());
+
+    }
+
+    /**
+     * Processes private message.
+     */
+    private void processPrivateMessage(String command) {
+
+        String[] parts =
+                command.split(" ", 3);
+
+        if (parts.length < 3) {
+
+            writer.println(
+                    "Usage: /msg <username> <message>");
+
+            return;
+
+        }
+
+        String receiver =
+                parts[1];
+
+        String message =
+                parts[2];
+
+        boolean success =
+                ChatServer.sendPrivateMessage(
+                        username,
+                        receiver,
+                        message);
+
+        if (success) {
+
+            writer.println(
+                    "[Private -> "
+                            + receiver
+                            + "] "
+                            + message);
+
+        } else {
+
+            writer.println(
+                    "User not found.");
 
         }
 
     }
 
     /**
-     * Sends a message to this client.
-     *
-     * @param message Message
+     * Sends online users.
+     */
+    private void sendOnlineUsers() {
+
+        writer.println();
+
+        writer.println("========== ONLINE USERS ==========");
+
+        for (String user :
+                ChatServer.getActiveUsers()) {
+
+            writer.println(user);
+
+        }
+
+        writer.println("===============================");
+
+    }
+
+    /**
+     * Sends message to this client.
      */
     public void sendMessage(String message) {
 
@@ -185,42 +244,7 @@ public class ClientHandler implements Runnable {
     }
 
     /**
-     * Returns socket.
-     *
-     * @return Socket
-     */
-    public Socket getSocket() {
-
-        return socket;
-
-    }
-
-    /**
-     * Returns reader.
-     *
-     * @return BufferedReader
-     */
-    public BufferedReader getReader() {
-
-        return reader;
-
-    }
-
-    /**
-     * Returns writer.
-     *
-     * @return PrintWriter
-     */
-    public PrintWriter getWriter() {
-
-        return writer;
-
-    }
-
-    /**
      * Returns username.
-     *
-     * @return Username
      */
     public String getUsername() {
 
@@ -229,35 +253,56 @@ public class ClientHandler implements Runnable {
     }
 
     /**
-     * Sets username.
-     *
-     * @param username Username
+     * Disconnects client safely.
      */
-    public void setUsername(String username) {
+    private void disconnect() {
 
-        this.username = username;
+        if (username != null) {
 
-    }
+            ChatServer.unregisterUsername(
+                    username);
 
-    /**
-     * Returns current room.
-     *
-     * @return ChatRoom
-     */
-    public ChatRoom getCurrentRoom() {
+            ChatServer.broadcastSystemMessage(
+                    username + " left the chat.");
 
-        return currentRoom;
+        }
 
-    }
+        ChatServer.removeClient(this);
 
-    /**
-     * Sets current room.
-     *
-     * @param currentRoom Chat room
-     */
-    public void setCurrentRoom(ChatRoom currentRoom) {
+        if (session != null) {
 
-        this.currentRoom = currentRoom;
+            session.setOnline(false);
+
+        }
+
+        try {
+
+            if (reader != null) {
+
+                reader.close();
+
+            }
+
+            if (writer != null) {
+
+                writer.close();
+
+            }
+
+            if (socket != null &&
+                    !socket.isClosed()) {
+
+                socket.close();
+
+            }
+
+        } catch (IOException e) {
+
+            System.out.println(
+                    "Close Error : "
+                            + e.getMessage());
+
+        }
 
     }
 

@@ -3,197 +3,92 @@ package gui;
 import javax.swing.*;
 import java.awt.*;
 
-/**
- * -------------------------------------------------------
- * Chat App with Socket Programming
- *
- * LoginFrame.java
- *
- * Phase 9.1
- *
- * Features
- * --------
- * ✓ Username
- * ✓ Server Host
- * ✓ Server Port
- * ✓ Connect Button
- * ✓ Basic Validation
- * -------------------------------------------------------
- */
 public class LoginFrame extends JFrame {
 
     private final JTextField usernameField;
-    private final JTextField hostField;
-    private final JTextField portField;
-
     private final JButton connectButton;
 
-    public LoginFrame() {
+    private final ChatClientGUI controller;
 
-        super("Java Chat - Login");
+    public LoginFrame(ChatClientGUI controller) {
 
+        this.controller = controller;
+
+        setTitle("Java Socket Chat - Login");
+        setSize(400, 220);
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
-
-        setSize(400, 250);
-
+        setResizable(false);
         setLocationRelativeTo(null);
 
-        setResizable(false);
+        JPanel panel = new JPanel();
+        panel.setBorder(BorderFactory.createEmptyBorder(20, 20, 20, 20));
+        panel.setLayout(new BorderLayout(10, 10));
 
-        JPanel panel = new JPanel(new GridBagLayout());
-
-        GridBagConstraints gbc = new GridBagConstraints();
-
-        gbc.insets = new Insets(10, 10, 10, 10);
-
-        gbc.fill = GridBagConstraints.HORIZONTAL;
-
-        JLabel title = new JLabel(
+        JLabel titleLabel = new JLabel(
                 "Java Socket Chat",
                 SwingConstants.CENTER);
 
-        title.setFont(
-                new Font(
-                        "Arial",
-                        Font.BOLD,
-                        20));
+        titleLabel.setFont(new Font(
+                "Arial",
+                Font.BOLD,
+                22));
 
-        gbc.gridx = 0;
-        gbc.gridy = 0;
-        gbc.gridwidth = 2;
+        panel.add(titleLabel, BorderLayout.NORTH);
 
-        panel.add(title, gbc);
+        JPanel centerPanel = new JPanel();
+        centerPanel.setLayout(new GridLayout(2, 1, 5, 5));
 
-        gbc.gridwidth = 1;
-
-        gbc.gridx = 0;
-        gbc.gridy = 1;
-
-        panel.add(new JLabel("Username:"), gbc);
-
-        gbc.gridx = 1;
+        JLabel usernameLabel = new JLabel("Username:");
 
         usernameField = new JTextField();
 
-        panel.add(usernameField, gbc);
+        centerPanel.add(usernameLabel);
+        centerPanel.add(usernameField);
 
-        gbc.gridx = 0;
-        gbc.gridy = 2;
-
-        panel.add(new JLabel("Server:"), gbc);
-
-        gbc.gridx = 1;
-
-        hostField = new JTextField("localhost");
-
-        panel.add(hostField, gbc);
-
-        gbc.gridx = 0;
-        gbc.gridy = 3;
-
-        panel.add(new JLabel("Port:"), gbc);
-
-        gbc.gridx = 1;
-
-        portField = new JTextField("5000");
-
-        panel.add(portField, gbc);
-
-        gbc.gridx = 0;
-        gbc.gridy = 4;
-        gbc.gridwidth = 2;
+        panel.add(centerPanel, BorderLayout.CENTER);
 
         connectButton = new JButton("Connect");
 
-        panel.add(connectButton, gbc);
+        panel.add(connectButton, BorderLayout.SOUTH);
 
         add(panel);
 
-        registerEvents();
-
-    }
-
-    /**
-     * Registers button events.
-     */
-    private void registerEvents() {
-
         connectButton.addActionListener(e -> connect());
 
-        getRootPane().setDefaultButton(connectButton);
+        usernameField.addActionListener(e -> connect());
 
     }
 
     /**
-     * Validates login details.
+     * Validate username and request connection.
      */
     private void connect() {
 
-        String username = usernameField.getText().trim();
-
-        String host = hostField.getText().trim();
-
-        String portText = portField.getText().trim();
+        String username =
+                usernameField.getText().trim();
 
         if (username.isEmpty()) {
 
             JOptionPane.showMessageDialog(
                     this,
                     "Username cannot be empty.",
-                    "Validation",
-                    JOptionPane.WARNING_MESSAGE);
-
-            return;
-
-        }
-
-        int port;
-
-        try {
-
-            port = Integer.parseInt(portText);
-
-        } catch (NumberFormatException ex) {
-
-            JOptionPane.showMessageDialog(
-                    this,
-                    "Invalid port number.",
-                    "Validation",
+                    "Validation Error",
                     JOptionPane.ERROR_MESSAGE);
 
             return;
 
         }
 
-        /*
-         * Phase 9.7:
-         * GUIClient will be launched here.
-         */
-        JOptionPane.showMessageDialog(
-                this,
-                "Connection successful!\n"
-                        + "Username : " + username
-                        + "\nHost : " + host
-                        + "\nPort : " + port);
+        connectButton.setEnabled(false);
 
-        /*
-         * Placeholder until GUIClient is implemented.
-         */
+        boolean success =
+                controller.connect(username);
 
-    }
+        if (!success) {
 
-    /**
-     * Application entry point.
-     */
-    public static void main(String[] args) {
+            connectButton.setEnabled(true);
 
-        SwingUtilities.invokeLater(() -> {
-
-            LoginFrame frame = new LoginFrame();
-
-            frame.setVisible(true);
-
-        });
+        }
 
     }
 

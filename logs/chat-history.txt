@@ -1,0 +1,62 @@
+[2026-07-19 12:13:17] [12:13:17] [SYSTEM] Alice joined the chat.
+[2026-07-19 12:13:48] [12:13:48] [SYSTEM] Bob joined the chat.
+[2026-07-19 12:14:19] [12:14:19] [SYSTEM] Charlie joined the chat.
+[2026-07-19 12:14:55] [12:14:55] Alice: Hello Everyone!
+[2026-07-19 12:15:28] [12:15:28] Bob: Hi Alice!
+[2026-07-19 12:15:41] [12:15:41] Charlie: Good Morning!
+[2026-07-19 12:16:13] [12:16:13] Alice: Nice to meet everyone!
+[2026-07-19 12:16:48] [12:16:48] [PRIVATE] Alice -> Bob: Hello Bob!
+[2026-07-19 12:18:12] [12:18:12] [SYSTEM] Alice left the chat.
+[2026-07-19 12:18:39] [12:18:39] [SYSTEM] Charlie left the chat.
+[2026-07-19 12:19:17] [12:19:17] [SYSTEM] Bob left the chat.
+[2026-07-19 12:21:33] [12:21:33] [SYSTEM] Alice left the chat.
+[2026-07-19 12:29:51] [12:29:51] [SYSTEM] Alice joined the chat.
+[2026-07-19 12:30:13] [12:30:13] [SYSTEM] Bob joined the chat.
+[2026-07-19 12:30:34] [12:30:34] [SYSTEM] Charlie joined the chat.
+[2026-07-19 12:30:53] [12:30:53] [SYSTEM] David joined the chat.
+[2026-07-19 12:31:09] [12:31:09] [SYSTEM] Eve joined the chat.
+[2026-07-19 12:32:22] [12:32:22] [SYSTEM] Alice left the chat.
+[2026-07-19 12:32:54] [12:32:54] Alice: Hello everyone!
+[2026-07-19 12:33:11] [12:33:11] Bob: Hi!
+[2026-07-19 12:33:22] [12:33:22] Charlie: Good Morning!
+[2026-07-19 12:33:33] [12:33:33] David: How are you all?
+[2026-07-19 12:33:48] [12:33:48] Eve: Nice to meet everyone!
+[2026-07-19 12:36:39] [12:36:39] Alice: one
+[2026-07-19 12:36:48] [12:36:48] Charlie: three
+[2026-07-19 12:36:51] [12:36:51] David: four
+[2026-07-19 12:36:55] [12:36:55] Eve: five
+[2026-07-19 12:37:13] [12:37:13] Bob: two
+[2026-07-19 12:37:51] [12:37:51] [PRIVATE] Alice -> Bob: Hello Bob!
+[2026-07-19 12:39:38] [12:39:38] [SYSTEM] Bob left the chat.
+[2026-07-19 12:39:55] [12:39:55] Charlie: exit
+[2026-07-19 12:40:00] [12:40:00] [SYSTEM] Charlie left the chat.
+[2026-07-19 17:53:56] [17:53:56] [SYSTEM] Alice joined the chat.
+[2026-07-19 17:55:01] [17:55:01] [SYSTEM] Alice left the chat.
+[2026-07-19 17:55:07] [17:55:07] [SYSTEM] Alice joined the chat.
+[2026-07-19 17:56:25] [17:56:25] [SYSTEM] Alice joined the chat.
+[2026-07-19 17:56:59] [17:56:59] [SYSTEM] Bob joined the chat.
+[2026-07-19 17:58:04] [17:58:04] [SYSTEM] Alice left the chat.
+[2026-07-19 18:01:36] [18:01:36] [SYSTEM] Bob left the chat.
+[2026-07-19 18:02:43] [18:02:43] [SYSTEM] Alice joined the chat.
+[2026-07-19 18:03:45] [18:03:45] [SYSTEM] Bob joined the chat.
+[2026-07-19 18:12:12] [18:12:12] [SYSTEM] Bob left the chat.
+[2026-07-19 18:12:17] [18:12:17] [SYSTEM] Alice left the chat.
+[2026-07-19 18:20:42] [18:20:42] [SYSTEM] Alice joined the chat.
+[2026-07-19 18:21:57] [18:21:57] [SYSTEM] Bob joined the chat.
+[2026-07-19 18:22:19] [18:22:19] Alice: Hello Bob!
+[2026-07-19 18:22:47] [18:22:47] Bob: Hi Alice!
+[2026-07-19 18:23:30] [18:23:30] Alice: / msg Bob Hello privately!
+[2026-07-19 18:24:06] [18:24:06] [SYSTEM] Eve joined the chat.
+[2026-07-19 18:24:27] [18:24:27] [PRIVATE] Alice -> Bob: Hello privately!
+[2026-07-19 18:25:25] [18:25:25] [SYSTEM] Alice left the chat.
+[2026-07-19 18:59:17] [18:59:17] [SYSTEM] Eve left the chat.
+[2026-07-19 18:59:18] [18:59:18] [SYSTEM] Bob left the chat.
+[2026-07-20 06:45:47] [06:45:47] [SYSTEM] Alice joined the chat.
+[2026-07-20 06:46:36] [06:46:36] [SYSTEM] Bob joined the chat.
+[2026-07-20 06:47:01] [06:47:01] Alice: Hello Bob!
+[2026-07-20 06:47:32] [06:47:32] Bob: Hi Alice!
+[2026-07-20 06:48:21] [06:48:21] [SYSTEM] Charlie joined the chat.
+[2026-07-20 06:48:57] [06:48:57] Alice: Hi charlie
+[2026-07-20 06:49:11] [06:49:11] Bob: hello char
+[2026-07-20 06:49:41] [06:49:41] [PRIVATE] Alice -> Bob: Hello privately!
+[2026-07-20 06:50:58] [06:50:58] [SYSTEM] Alice left the chat.

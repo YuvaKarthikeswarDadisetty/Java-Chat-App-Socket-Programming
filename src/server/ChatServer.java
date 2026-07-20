@@ -1,205 +1,217 @@
 package server;
 
 import common.ChatLogger;
+import common.Message;
 
 import java.io.IOException;
 import java.net.ServerSocket;
 import java.net.Socket;
-import java.util.Map;
+import java.util.List;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CopyOnWriteArrayList;
 
-/**
- * -------------------------------------------------------
- * Chat App with Socket Programming
- *
- * ChatServer.java
- *
- * Phase 7.5
- *
- * Features
- * --------
- * ✓ Thread-safe client registry
- * ✓ Username validation
- * ✓ Client lookup
- * ✓ Broadcast messaging
- * ✓ Active user list
- * ✓ Server logging
- * ✓ Service-based architecture support
- * -------------------------------------------------------
- */
 public class ChatServer {
 
     private static final int PORT = 5000;
 
-    /**
-     * username -> ClientHandler
+    /*
+     * Stores all connected clients.
      */
-    private static final Map<String, ClientHandler> clients =
-            new ConcurrentHashMap<>();
+    private static final List<ClientHandler> clients =
+            new CopyOnWriteArrayList<>();
+
+    /*
+     * Stores usernames for quick duplicate checking.
+     */
+    private static final Set<String> activeUsers =
+            ConcurrentHashMap.newKeySet();
+
+    /*
+     * Server socket reference.
+     */
+    private ServerSocket serverSocket;
 
     /**
      * Starts the chat server.
      */
     public void startServer() {
 
-        ChatLogger.info("========================================");
-        ChatLogger.info(" JAVA CHAT SERVER STARTED ");
-        ChatLogger.info(" Listening on Port : " + PORT);
-        ChatLogger.info("========================================");
+        System.out.println("==========================================");
+        System.out.println("      JAVA SOCKET CHAT SERVER");
+        System.out.println("==========================================");
+        System.out.println("Listening on Port : " + PORT);
+        System.out.println("Waiting for clients...");
+        System.out.println("==========================================");
 
-        try (ServerSocket serverSocket = new ServerSocket(PORT)) {
+        try {
 
-            while (true) {
+            serverSocket = new ServerSocket(PORT);
+
+            while (!serverSocket.isClosed()) {
 
                 Socket socket = serverSocket.accept();
 
-                ChatLogger.info(
-                        "Client Connected : "
-                                + socket.getInetAddress()
-                                + ":" + socket.getPort());
+                System.out.println(
+                        "New Connection : "
+                                + socket.getInetAddress().getHostAddress());
 
-                Thread clientThread =
-                        new Thread(new ClientHandler(socket));
+                ClientHandler clientHandler =
+                        new ClientHandler(socket);
 
-                clientThread.start();
+                clients.add(clientHandler);
+
+                Thread thread =
+                        new Thread(clientHandler);
+
+                thread.start();
 
             }
 
-        } catch (IOException exception) {
+        } catch (IOException e) {
 
-            ChatLogger.error(
+            System.out.println(
                     "Server Error : "
-                            + exception.getMessage());
+                            + e.getMessage());
+
+        } finally {
+
+            stopServer();
 
         }
 
     }
 
     /**
-     * Registers a client.
-     *
-     * @return true if registration succeeds.
-     */
-    public static boolean registerClient(
-            String username,
-            ClientHandler handler) {
-
-        boolean registered =
-                clients.putIfAbsent(username, handler) == null;
-
-        if (registered) {
-
-            ChatLogger.info(
-                    username
-                            + " registered. Active Clients : "
-                            + clients.size());
-
-        }
-
-        return registered;
-
-    }
-
-    /**
-     * Removes a client.
-     */
-    public static void removeClient(String username) {
-
-        if (username == null) {
-            return;
-        }
-
-        clients.remove(username);
-
-        ChatLogger.info(
-                username
-                        + " removed. Active Clients : "
-                        + clients.size());
-
-    }
-
-    /**
-     * Returns true if username exists.
-     */
-    public static boolean usernameExists(String username) {
-
-        return clients.containsKey(username);
-
-    }
-
-    /**
-     * Finds a client by username.
-     */
-    public static ClientHandler getClient(String username) {
-
-        return clients.get(username);
-
-    }
-
-    /**
-     * Broadcast to every connected client.
+     * Broadcasts a public chat message.
      */
     public static void broadcast(String message) {
 
-        for (ClientHandler client : clients.values()) {
+        for (ClientHandler client : clients) {
 
             client.sendMessage(message);
 
         }
 
+        ChatLogger.log(message);
+
     }
 
     /**
-     * Broadcast to everyone except sender.
+     * Broadcasts a system message.
      */
-    public static void broadcast(
-            String message,
-            ClientHandler sender) {
+    public static void broadcastSystemMessage(String message) {
 
-        for (ClientHandler client : clients.values()) {
+        Message systemMessage = new Message(
+                "SERVER",
+                null,
+                message,
+                Message.MessageType.SYSTEM);
 
-            if (client != sender) {
+        broadcast(systemMessage.toString());
 
-                client.sendMessage(message);
+    }
+
+    /**
+     * Sends a private message.
+     */
+    public static boolean sendPrivateMessage(
+            String sender,
+            String receiver,
+            String message) {
+
+        Message privateMessage =
+                new Message(
+                        sender,
+                        receiver,
+                        message,
+                        Message.MessageType.PRIVATE);
+
+        for (ClientHandler client : clients) {
+
+            if (client.getUsername() != null &&
+                    client.getUsername().equalsIgnoreCase(receiver)) {
+
+                client.sendMessage(privateMessage.toString());
+
+                ChatLogger.log(privateMessage.toString());
+
+                return true;
 
             }
 
         }
 
+        return false;
+
     }
 
     /**
-     * Returns online users.
+     * Removes a disconnected client.
      */
-    public static String getActiveUsers() {
+    public static void removeClient(ClientHandler client) {
 
-        if (clients.isEmpty()) {
+        clients.remove(client);
 
-            return "No users are currently online.";
+        if (client.getUsername() != null) {
 
-        }
-
-        StringBuilder builder =
-                new StringBuilder();
-
-        builder.append("===== Online Users =====\n");
-
-        for (String username : clients.keySet()) {
-
-            builder.append("• ")
-                    .append(username)
-                    .append('\n');
+            activeUsers.remove(client.getUsername());
 
         }
-
-        builder.append("========================");
-
-        return builder.toString();
 
     }
 
     /**
-     * Returns active client count.
+     * Registers username.
+     */
+    public static boolean registerUsername(String username) {
+
+        return activeUsers.add(username);
+
+    }
+
+    /**
+     * Removes username.
+     */
+    public static void unregisterUsername(String username) {
+
+        if (username != null) {
+
+            activeUsers.remove(username);
+
+        }
+
+    }
+
+    /**
+     * Checks username availability.
+     */
+    public static boolean usernameExists(String username) {
+
+        return activeUsers.contains(username);
+
+    }
+
+    /**
+     * Returns active users.
+     */
+    public static Set<String> getActiveUsers() {
+
+        return activeUsers;
+
+    }
+
+    /**
+     * Returns connected clients.
+     */
+    public static List<ClientHandler> getClients() {
+
+        return clients;
+
+    }
+
+    /**
+     * Returns current client count.
      */
     public static int getClientCount() {
 
@@ -207,9 +219,55 @@ public class ChatServer {
 
     }
 
+    /**
+     * Stops server gracefully.
+     */
+    public void stopServer() {
+
+        try {
+
+            for (ClientHandler client : clients) {
+
+                client.sendMessage(
+                        "Server is shutting down...");
+
+            }
+
+            clients.clear();
+
+            activeUsers.clear();
+
+            if (serverSocket != null &&
+                    !serverSocket.isClosed()) {
+
+                serverSocket.close();
+
+            }
+
+            System.out.println("Server Stopped.");
+
+        } catch (IOException e) {
+
+            System.out.println(
+                    "Shutdown Error : "
+                            + e.getMessage());
+
+        }
+
+    }
+
+    /**
+     * Application Entry Point.
+     */
     public static void main(String[] args) {
 
-        new ChatServer().startServer();
+        ChatServer server =
+                new ChatServer();
+
+        Runtime.getRuntime().addShutdownHook(
+                new Thread(server::stopServer));
+
+        server.startServer();
 
     }
 
